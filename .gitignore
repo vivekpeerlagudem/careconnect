@@ -1,0 +1,21 @@
+# Dependency directories
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Environment variables
+.env
+server/.env
+client/.env
+
+# Build outputs
+dist/
+client/dist/
+
+# IDE and system files
+.idea/
+.vscode/
+.gemini/
+.oxlintrc.json
+.DS_Store
+Thumbs.db
