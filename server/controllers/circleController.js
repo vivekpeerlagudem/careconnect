@@ -129,6 +129,80 @@ exports.getCircleDetails = async (req, res, next) => {
   }
 };
 
+exports.updateCareRecipient = async (req, res, next) => {
+  try {
+    const { careRecipient } = req.body;
+    const circle = req.circle;
+
+    circle.careRecipient.name = careRecipient.name.trim();
+    circle.careRecipient.age = Number(careRecipient.age);
+    circle.careRecipient.emergencyContact = careRecipient.emergencyContact.trim();
+    circle.careRecipient.conditions = (careRecipient.conditions || [])
+      .map(condition => condition.trim())
+      .filter(Boolean);
+    circle.careRecipient.allergies = (careRecipient.allergies || [])
+      .map(allergy => allergy.trim())
+      .filter(Boolean);
+
+    await circle.save();
+
+    const updatedCircle = await CareCircle.findById(circle._id)
+      .populate('members.userId', 'name email');
+
+    res.status(200).json({ success: true, circle: updatedCircle });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.removeMember = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    const circle = req.circle;
+    const member = circle.members.find(item => item.userId.toString() === userId);
+
+    if (!member) {
+      return res.status(404).json({ success: false, error: 'Member not found in this Care Circle.' });
+    }
+
+    const primaryCount = circle.members.filter(item => item.role === 'primary').length;
+    if (member.role === 'primary' && primaryCount <= 1) {
+      const isSelf = member.userId.toString() === req.user.userId.toString();
+      return res.status(400).json({
+        success: false,
+        error: isSelf
+          ? 'You cannot remove yourself because you are the last remaining Primary caregiver.'
+          : 'Cannot remove the last remaining Primary caregiver from this Care Circle.'
+      });
+    }
+
+    circle.members = circle.members.filter(item => item.userId.toString() !== userId);
+    await circle.save();
+
+    res.status(200).json({ success: true, message: 'Member removed from the Care Circle.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.regenerateInviteCode = async (req, res, next) => {
+  try {
+    const circle = req.circle;
+    let inviteCode = generateInviteCode();
+
+    while (await CareCircle.exists({ inviteCode, _id: { $ne: circle._id } })) {
+      inviteCode = generateInviteCode();
+    }
+
+    circle.inviteCode = inviteCode;
+    await circle.save();
+
+    res.status(200).json({ success: true, inviteCode: circle.inviteCode });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const ActivityEvent = require('../models/ActivityEvent');
 
 exports.getCircleActivity = async (req, res, next) => {

@@ -34,6 +34,27 @@ router.post('/join', [
 
 router.get('/', circleController.getUserCircles);
 
+router.put('/:id', [
+  body('careRecipient.name').trim().notEmpty().withMessage('Care recipient name is required'),
+  body('careRecipient.age').isInt({ min: 0 }).withMessage('Care recipient age must be a valid number'),
+  body('careRecipient.emergencyContact').trim().notEmpty().withMessage('Emergency contact is required'),
+  body('careRecipient.conditions').optional().isArray().withMessage('Conditions must be a list'),
+  body('careRecipient.allergies').optional().isArray().withMessage('Allergies must be a list'),
+  validate,
+  checkCircleMembership,
+  requireRole(['primary'])
+], circleController.updateCareRecipient);
+
+router.delete('/:id/members/:userId', [
+  checkCircleMembership,
+  requireRole(['primary'])
+], circleController.removeMember);
+
+router.post('/:id/regenerate-invite', [
+  checkCircleMembership,
+  requireRole(['primary'])
+], circleController.regenerateInviteCode);
+
 router.get('/:id', checkCircleMembership, circleController.getCircleDetails);
 
 router.get('/activity/:careCircleId', [

@@ -455,6 +455,88 @@ async function runTests() {
     }
 
     // 9. GET /api/circles/activity/:careCircleId
+    // Primary-only care recipient update
+    {
+      const body = {
+        careRecipient: {
+          name: 'John Doe',
+          age: 80,
+          emergencyContact: '555-9111',
+          conditions: ['Hypertension', 'Arthritis'],
+          allergies: ['Penicillin']
+        }
+      };
+      const res = await fetch(`${BASE_URL}/circles/${ids.circle1}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokens.primary}`
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      printResult(
+        'PUT /api/circles/:id',
+        'Update care recipient profile as primary caregiver',
+        body,
+        data,
+        res.status === 200 && data.circle.careRecipient.age === 80
+      );
+    }
+
+    // Caregivers cannot update the care recipient profile.
+    {
+      const res = await fetch(`${BASE_URL}/circles/${ids.circle1}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokens.caregiver}`
+        },
+        body: JSON.stringify({
+          careRecipient: { name: 'Unauthorized', age: 1, emergencyContact: '000' }
+        })
+      });
+      const data = await res.json();
+      printWrongRoleResult(
+        'PUT /api/circles/:id (RBAC test: Caregiver tries to update)',
+        'caregiver',
+        data,
+        res.status === 403
+      );
+    }
+
+    // Primary-only invite regeneration
+    {
+      const res = await fetch(`${BASE_URL}/circles/${ids.circle1}/regenerate-invite`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${tokens.primary}` }
+      });
+      const data = await res.json();
+      printResult(
+        'POST /api/circles/:id/regenerate-invite',
+        'Regenerate the active Care Circle invite code as primary caregiver',
+        null,
+        data,
+        res.status === 200 && data.inviteCode !== inviteCode1
+      );
+      inviteCode1 = data.inviteCode;
+    }
+
+    // Caregivers cannot regenerate invite codes.
+    {
+      const res = await fetch(`${BASE_URL}/circles/${ids.circle1}/regenerate-invite`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${tokens.caregiver}` }
+      });
+      const data = await res.json();
+      printWrongRoleResult(
+        'POST /api/circles/:id/regenerate-invite (RBAC test: Caregiver tries to regenerate)',
+        'caregiver',
+        data,
+        res.status === 403
+      );
+    }
+
     {
       const res = await fetch(`${BASE_URL}/circles/activity/${ids.circle1}`, {
         method: 'GET',
@@ -1055,6 +1137,52 @@ async function runTests() {
     // ----------------------------------------------------
     // CAST / OBJECTID FORMAT ERROR HARDENING TEST
     // ----------------------------------------------------
+    // Caregivers cannot remove other circle members.
+    {
+      const res = await fetch(`${BASE_URL}/circles/${ids.circle1}/members/${ids.readonlyUser}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${tokens.caregiver}` }
+      });
+      const data = await res.json();
+      printWrongRoleResult(
+        'DELETE /api/circles/:id/members/:userId (RBAC test: Caregiver tries to remove)',
+        'caregiver',
+        data,
+        res.status === 403
+      );
+    }
+
+    // The last remaining primary caregiver cannot remove themself.
+    {
+      const res = await fetch(`${BASE_URL}/circles/${ids.circle1}/members/${ids.primaryUser}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${tokens.primary}` }
+      });
+      const data = await res.json();
+      printInvalidResult(
+        'DELETE /api/circles/:id/members/:userId (Last primary protection)',
+        { userId: ids.primaryUser },
+        data,
+        res.status === 400 && data.error.includes('last remaining Primary')
+      );
+    }
+
+    // Primary can remove a non-primary member.
+    {
+      const res = await fetch(`${BASE_URL}/circles/${ids.circle1}/members/${ids.readonlyUser}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${tokens.primary}` }
+      });
+      const data = await res.json();
+      printResult(
+        'DELETE /api/circles/:id/members/:userId',
+        'Remove a member as primary caregiver',
+        { userId: ids.readonlyUser },
+        data,
+        res.status === 200
+      );
+    }
+
     {
       const res = await fetch(`${BASE_URL}/circles/invalid-object-id-format`, {
         method: 'GET',
