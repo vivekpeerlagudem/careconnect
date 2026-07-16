@@ -687,6 +687,47 @@ async function runTests() {
     }
 
     // 12. DELETE /api/medications/:careCircleId/:id (Delete Schedule)
+    // IDOR test: a primary member of Circle 2 must not delete Circle 1's medication.
+    {
+      const res = await fetch(`${BASE_URL}/medications/${ids.circle2}/${ids.medication1}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${tokens.foreign}` }
+      });
+      const data = await res.json();
+      printInvalidResult(
+        'DELETE /api/medications/:careCircleId/:id (Cross-circle IDOR)',
+        { careCircleId: ids.circle2, medicationId: ids.medication1 },
+        data,
+        res.status === 404
+      );
+    }
+
+    // Cross-circle medication log test: Circle 2 must not log Circle 1's medication.
+    {
+      const body = {
+        careCircleId: ids.circle2,
+        medicationId: ids.medication1,
+        scheduledTime: '08:00',
+        scheduledDate: new Date().toISOString(),
+        status: 'given'
+      };
+      const res = await fetch(`${BASE_URL}/medications/log`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokens.foreign}`
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      printInvalidResult(
+        'POST /api/medications/log (Cross-circle medication ID)',
+        body,
+        data,
+        res.status === 403
+      );
+    }
+
     {
       const res = await fetch(`${BASE_URL}/medications/${ids.circle1}/${ids.medication1}`, {
         method: 'DELETE',
@@ -774,6 +815,51 @@ async function runTests() {
     }
 
     // 17. PUT /api/appointments/:careCircleId/:id (Update Appointment)
+    // IDOR test: Circle 2 must not update Circle 1's appointment.
+    {
+      const res = await fetch(`${BASE_URL}/appointments/${ids.circle2}/${ids.appointment1}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokens.foreign}`
+        },
+        body: JSON.stringify({ title: 'Cross-circle update attempt' })
+      });
+      const data = await res.json();
+      printInvalidResult(
+        'PUT /api/appointments/:careCircleId/:id (Cross-circle IDOR)',
+        { careCircleId: ids.circle2, appointmentId: ids.appointment1 },
+        data,
+        res.status === 404
+      );
+    }
+
+    // A manipulated body must not write this update's activity event into Circle 2.
+    {
+      const beforeRes = await fetch(`${BASE_URL}/circles/activity/${ids.circle2}`, {
+        headers: { 'Authorization': `Bearer ${tokens.foreign}` }
+      });
+      const before = await beforeRes.json();
+      const res = await fetch(`${BASE_URL}/appointments/${ids.circle1}/${ids.appointment1}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokens.primary}`
+        },
+        body: JSON.stringify({ title: 'Updated Checkup', careCircleId: ids.circle2 })
+      });
+      const afterRes = await fetch(`${BASE_URL}/circles/activity/${ids.circle2}`, {
+        headers: { 'Authorization': `Bearer ${tokens.foreign}` }
+      });
+      const after = await afterRes.json();
+      printInvalidResult(
+        'PUT /api/appointments/:careCircleId/:id (Forged activity circle)',
+        { careCircleId: ids.circle2 },
+        after,
+        res.status === 200 && before.activities.length === after.activities.length
+      );
+    }
+
     {
       const body = {
         title: "Cardiologist Visit (Rescheduled)",
@@ -905,6 +991,21 @@ async function runTests() {
     }
 
     // 21. DELETE /api/observations/:careCircleId/:id (Delete Observation)
+    // IDOR test: Circle 2 must not delete Circle 1's observation.
+    {
+      const res = await fetch(`${BASE_URL}/observations/${ids.circle2}/${ids.observation1}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${tokens.foreign}` }
+      });
+      const data = await res.json();
+      printInvalidResult(
+        'DELETE /api/observations/:careCircleId/:id (Cross-circle IDOR)',
+        { careCircleId: ids.circle2, observationId: ids.observation1 },
+        data,
+        res.status === 404
+      );
+    }
+
     {
       const res = await fetch(`${BASE_URL}/observations/${ids.circle1}/${ids.observation1}`, {
         method: 'DELETE',

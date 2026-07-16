@@ -14,7 +14,7 @@ exports.createObservation = async (req, res, next) => {
     }
 
     const observationPayload = {
-      careCircleId,
+      careCircleId: req.circle._id,
       type,
       content,
       createdBy: req.user.userId
@@ -35,7 +35,7 @@ exports.createObservation = async (req, res, next) => {
 
     // Broadcast observation creation
     const io = req.app.get('io');
-    io.to(careCircleId.toString()).emit('observation:added', populatedObs);
+    io.to(req.circle._id.toString()).emit('observation:added', populatedObs);
 
     // Format description and write to ActivityEvent
     let descriptionType = 'a general note';
@@ -83,14 +83,12 @@ exports.getObservationsByCircle = async (req, res, next) => {
 
 exports.deleteObservation = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { careCircleId, id } = req.params;
 
-    const observation = await Observation.findById(id);
+    const observation = await Observation.findOneAndDelete({ _id: id, careCircleId });
     if (!observation) {
       return res.status(404).json({ success: false, error: 'Observation not found.' });
     }
-
-    await Observation.findByIdAndDelete(id);
 
     res.status(200).json({
       success: true,

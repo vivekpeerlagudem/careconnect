@@ -54,18 +54,18 @@ exports.getMedicationsByCircle = async (req, res, next) => {
 
 exports.deleteMedication = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { careCircleId, id } = req.params;
     
-    const medication = await Medication.findById(id);
+    const medication = await Medication.findOne({ _id: id, careCircleId });
     if (!medication) {
       return res.status(404).json({ success: false, error: 'Medication schedule not found.' });
     }
 
     // Delete medication
-    await Medication.findByIdAndDelete(id);
+    await Medication.deleteOne({ _id: id, careCircleId });
     
     // Cascading delete: clean up associated logs
-    await MedicationLog.deleteMany({ medicationId: id });
+    await MedicationLog.deleteMany({ medicationId: id, careCircleId });
 
     res.status(200).json({
       success: true,
@@ -91,10 +91,10 @@ exports.logMedicationDose = async (req, res, next) => {
       });
     }
 
-    // Check if medication exists
-    const medication = await Medication.findById(medicationId);
+    // Verify the medication belongs to the already-authorized Care Circle.
+    const medication = await Medication.findOne({ _id: medicationId, careCircleId });
     if (!medication) {
-      return res.status(404).json({ success: false, error: 'Medication not found.' });
+      return res.status(403).json({ success: false, error: 'Medication does not belong to this Care Circle.' });
     }
 
     // Normalize scheduled date to midnight YYYY-MM-DD
@@ -121,7 +121,7 @@ exports.logMedicationDose = async (req, res, next) => {
 
     // Emit socket broadcast to the circle room
     const io = req.app.get('io');
-    io.to(careCircleId.toString()).emit('medication:logged', populatedLog);
+    io.to(req.circle._id.toString()).emit('medication:logged', populatedLog);
 
     // Write to ActivityEvent log
     const description = `${populatedLog.loggedBy.name} logged ${populatedLog.medicationId.name} (${populatedLog.medicationId.dosage}) as ${status.toUpperCase()} for the ${scheduledTime} slot.`;

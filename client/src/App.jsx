@@ -18,64 +18,76 @@ function NavigationBar() {
     <nav style={{
       display: 'flex',
       alignItems: 'center',
-      gap: '1rem',
-      padding: '1rem 2rem',
-      backgroundColor: '#1a252f',
+      gap: '1.5rem',
+      padding: '0.8rem 2rem',
+      backgroundColor: 'var(--color-primary)',
       color: '#fff',
-      fontFamily: 'sans-serif'
+      fontFamily: 'var(--font-heading)',
+      borderBottom: '2px solid var(--color-primary-hover)'
     }}>
-      <Link to="/" style={{ color: '#fff', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.2rem' }}>
+      <Link to="/" style={{ color: '#fff', textDecoration: 'none', fontWeight: '800', fontSize: '1.3rem', letterSpacing: '-0.5px' }}>
         CareConnect
       </Link>
 
       {user && (
         <>
-          <div style={{ marginLeft: '1.5rem', display: 'flex', gap: '1rem' }}>
-            <Link to="/dashboard" style={{ color: '#bdc3c7', textDecoration: 'none' }}>Dashboard</Link>
-            <Link to="/medication" style={{ color: '#bdc3c7', textDecoration: 'none' }}>Medication</Link>
-            <Link to="/calendar" style={{ color: '#bdc3c7', textDecoration: 'none' }}>Calendar</Link>
-            <Link to="/notifications" style={{ color: '#bdc3c7', textDecoration: 'none' }}>Alerts & Handoffs</Link>
-            <Link to="/profile" style={{ color: '#bdc3c7', textDecoration: 'none' }}>Profile</Link>
+          <div style={{ marginLeft: '2rem', display: 'flex', gap: '1.2rem' }}>
+            <Link to="/dashboard" style={{ color: '#C9D4CE', textDecoration: 'none', fontSize: '0.95rem', fontWeight: '500' }}>Dashboard</Link>
+            <Link to="/medication" style={{ color: '#C9D4CE', textDecoration: 'none', fontSize: '0.95rem', fontWeight: '500' }}>Medication</Link>
+            <Link to="/calendar" style={{ color: '#C9D4CE', textDecoration: 'none', fontSize: '0.95rem', fontWeight: '500' }}>Calendar</Link>
+            <Link to="/notifications" style={{ color: '#C9D4CE', textDecoration: 'none', fontSize: '0.95rem', fontWeight: '500' }}>Alerts & Handoffs</Link>
+            <Link to="/profile" style={{ color: '#C9D4CE', textDecoration: 'none', fontSize: '0.95rem', fontWeight: '500' }}>Profile</Link>
           </div>
 
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '1.2rem' }}>
             {circles.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '0.85rem', color: '#7f8c8d' }}>Active Circle:</span>
+                <span style={{ fontSize: '0.8rem', color: '#B3C4BA' }}>Active Circle:</span>
                 <select
                   value={currentCircle?._id || ''}
                   onChange={(e) => selectCircle(e.target.value)}
                   style={{
-                    padding: '0.3rem 0.5rem',
-                    borderRadius: '4px',
-                    border: '1px solid #34495e',
-                    backgroundColor: '#2c3e50',
+                    padding: '0.35rem 0.6rem !important',
+                    borderRadius: 'var(--radius-sm) !important',
+                    border: '1px solid rgba(255,255,255,0.2) !important',
+                    backgroundColor: 'rgba(255,255,255,0.12)',
                     color: '#fff',
                     outline: 'none',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    fontSize: '0.85rem'
                   }}
                 >
                   {circles.map(c => (
-                    <option key={c._id} value={c._id}>{c.name}</option>
+                    <option key={c._id} value={c._id} style={{ color: '#000' }}>{c.name}</option>
                   ))}
                 </select>
               </div>
             )}
             
-            <span style={{ fontSize: '0.9rem', color: '#2ecc71', fontWeight: '500' }}>
+            <span style={{ fontSize: '0.85rem', color: '#A5D6A7', fontWeight: '600' }}>
               Hi, {user.name}
             </span>
             
             <button 
               onClick={() => logout()}
               style={{
-                padding: '0.4rem 0.8rem',
-                backgroundColor: '#e74c3c',
+                padding: '0.4rem 0.9rem',
+                backgroundColor: 'rgba(255,255,255,0.12)',
                 color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
+                border: '1px solid rgba(255,255,255,0.25)',
+                borderRadius: 'var(--radius-sm)',
                 cursor: 'pointer',
-                fontWeight: 'bold'
+                fontWeight: 'bold',
+                fontSize: '0.85rem',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.backgroundColor = 'rgba(255,255,255,0.2)';
+                e.target.style.borderColor = 'rgba(255,255,255,0.4)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.backgroundColor = 'rgba(255,255,255,0.12)';
+                e.target.style.borderColor = 'rgba(255,255,255,0.25)';
               }}
             >
               Logout
@@ -85,9 +97,9 @@ function NavigationBar() {
       )}
 
       {!user && (
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '1rem' }}>
-          <Link to="/login" style={{ color: '#fff', textDecoration: 'none' }}>Login</Link>
-          <Link to="/signup" style={{ color: '#fff', textDecoration: 'none' }}>Signup</Link>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: '1.2rem' }}>
+          <Link to="/login" style={{ color: '#fff', textDecoration: 'none', fontSize: '0.9rem', fontWeight: '600' }}>Login</Link>
+          <Link to="/signup" style={{ color: '#fff', textDecoration: 'none', fontSize: '0.9rem', fontWeight: '600' }}>Signup</Link>
         </div>
       )}
     </nav>
@@ -101,22 +113,23 @@ function AlertsBanner() {
 
   return (
     <div style={{
-      backgroundColor: '#e74c3c',
+      backgroundColor: 'var(--status-red)',
       color: '#fff',
-      padding: '1rem 2rem',
+      padding: '0.8rem 2rem',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      fontFamily: 'sans-serif',
+      fontFamily: 'var(--font-heading)',
       fontSize: '0.95rem',
-      fontWeight: 'bold',
-      boxShadow: '0 4px 10px rgba(0,0,0,0.15)',
+      fontWeight: '600',
+      boxShadow: '0 4px 20px rgba(201, 74, 41, 0.25)',
       position: 'sticky',
       top: 0,
-      zIndex: 1000
+      zIndex: 1000,
+      borderBottom: '2px solid rgba(255,255,255,0.15)'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <span>🚨</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+        <span style={{ fontSize: '1.2rem' }}>🚨</span>
         <div>
           <strong>Missed Medication Alert:</strong> {alerts[0].description} 
           {alerts.length > 1 && ` (+ ${alerts.length - 1} more alerts pending)`}
@@ -125,15 +138,19 @@ function AlertsBanner() {
       <button 
         onClick={clearAlerts}
         style={{
-          backgroundColor: 'rgba(255,255,255,0.2)',
+          backgroundColor: 'rgba(255,255,255,0.15)',
           color: '#fff',
-          border: '1px solid #fff',
-          borderRadius: '4px',
-          padding: '0.3rem 0.6rem',
+          border: '1px solid rgba(255,255,255,0.4)',
+          borderRadius: 'var(--radius-sm)',
+          padding: '0.35rem 0.8rem',
           cursor: 'pointer',
-          fontWeight: 'bold',
-          outline: 'none'
+          fontWeight: '700',
+          fontSize: '0.85rem',
+          outline: 'none',
+          transition: 'all 0.2s ease'
         }}
+        onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.25)'}
+        onMouseLeave={(e) => e.target.style.backgroundColor = 'rgba(255,255,255,0.15)'}
       >
         Acknowledge
       </button>

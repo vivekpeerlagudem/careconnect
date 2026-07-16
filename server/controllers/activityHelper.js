@@ -7,7 +7,8 @@ const ActivityEvent = require('../models/ActivityEvent');
 const createAndBroadcastEvent = async (req, actionType, description) => {
   try {
     const io = req.app.get('io');
-    const careCircleId = req.body.careCircleId || req.circle?._id;
+    // Route membership middleware provides the only trusted circle scope.
+    const careCircleId = req.circle?._id;
     const actorId = req.user.userId;
 
     if (!careCircleId) {

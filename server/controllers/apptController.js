@@ -14,7 +14,7 @@ exports.createAppointment = async (req, res, next) => {
     }
 
     const appointment = new Appointment({
-      careCircleId,
+      careCircleId: req.circle._id,
       title,
       doctorName: doctorName || '',
       dateTime: new Date(dateTime),
@@ -30,7 +30,7 @@ exports.createAppointment = async (req, res, next) => {
 
     // Broadcast appointment creation
     const io = req.app.get('io');
-    io.to(careCircleId.toString()).emit('appointment:created', populatedAppt);
+    io.to(req.circle._id.toString()).emit('appointment:created', populatedAppt);
 
     // Write to ActivityEvent
     const user = await User.findById(req.user.userId);
@@ -63,10 +63,10 @@ exports.getAppointmentsByCircle = async (req, res, next) => {
 
 exports.updateAppointment = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { careCircleId, id } = req.params;
     const { title, doctorName, dateTime, location, notes } = req.body;
 
-    const appointment = await Appointment.findById(id);
+    const appointment = await Appointment.findOne({ _id: id, careCircleId });
     if (!appointment) {
       return res.status(404).json({ success: false, error: 'Appointment not found.' });
     }
@@ -101,14 +101,12 @@ exports.updateAppointment = async (req, res, next) => {
 
 exports.deleteAppointment = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const { careCircleId, id } = req.params;
 
-    const appointment = await Appointment.findById(id);
+    const appointment = await Appointment.findOneAndDelete({ _id: id, careCircleId });
     if (!appointment) {
       return res.status(404).json({ success: false, error: 'Appointment not found.' });
     }
-
-    await Appointment.findByIdAndDelete(id);
 
     res.status(200).json({
       success: true,
